@@ -2976,13 +2976,15 @@ function startAppWorkflow() {
   progressBox.style.display = 'block';
 
   // If completed previously, restart from 0
-  if (elapsedTenths >= 430) {
+  if (elapsedTenths >= 420) {
     elapsedTenths = 0;
   }
 
-  // Ticks every 100ms (0.1s)
+  let lastTriggeredStep = 0;
+
+  // Runs at 4x speed (~10.5 seconds total real time for the full 42.0s workflow)
   masterTimer = setInterval(() => {
-    elapsedTenths++;
+    elapsedTenths = Math.min(420, elapsedTenths + 2);
     const currentSeconds = (elapsedTenths / 10).toFixed(1);
     
     // Update Timer Display
@@ -2995,11 +2997,15 @@ function startAppWorkflow() {
     if (barFill) barFill.style.width = pct + '%';
 
     // Check which stage we are at
-    for (let s of stageDefinitions) {
-      if (elapsedTenths === s.triggerTenths) {
-        jumpToStep(s.step);
-        const stagePill = document.getElementById('hud-stage-pill');
-        if (stagePill) stagePill.innerText = s.label;
+    for (let i = stageDefinitions.length - 1; i >= 0; i--) {
+      const s = stageDefinitions[i];
+      if (elapsedTenths >= s.triggerTenths) {
+        if (lastTriggeredStep !== s.step) {
+          lastTriggeredStep = s.step;
+          jumpToStep(s.step);
+          const stagePill = document.getElementById('hud-stage-pill');
+          if (stagePill) stagePill.innerText = s.label;
+        }
         break;
       }
     }
@@ -3014,8 +3020,8 @@ function startAppWorkflow() {
       }
     }
 
-    // Complete at 43.0s
-    if (elapsedTenths >= 430) {
+    // Complete at 42.0s (~10.5s real time)
+    if (elapsedTenths >= 420) {
       clearInterval(masterTimer);
       isPlaying = false;
       label.innerText = 'REPLAY 60-SEC SYSTEM DEMO';
@@ -3023,7 +3029,7 @@ function startAppWorkflow() {
       const stagePill = document.getElementById('hud-stage-pill');
       if (stagePill) stagePill.innerText = "Job Locked in 42.0s ✓";
     }
-  }, 100);
+  }, 50);
 }
 
 function updateRoiCalc() {
